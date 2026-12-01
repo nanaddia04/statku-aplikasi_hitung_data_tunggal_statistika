@@ -78,61 +78,52 @@ def hitung_tabel_sturges(urut):
     return tabel
 
 def buat_svg_histogram(tabel):
-    w, h = 620, 340
-    pad_k, pad_kn, pad_a, pad_b = 45, 25, 25, 42
+    w, h = 640, 320
+    pad_k, pad_kn, pad_a, pad_b = 55, 25, 30, 50
     dasar_y = h - pad_b
-    area_h = h - pad_a - pad_b
-    area_w = w - pad_k - pad_kn
     frek_maks = max((item["Frekuensi"] for item in tabel), default=1) or 1
     jumlah_kelas = len(tabel)
-    lebar_b = area_w / jumlah_kelas
+    lebar_b = (w - pad_k - pad_kn) / jumlah_kelas
 
+    # Latar dalam histogram diubah menjadi putih (#ffffff)
     elemen = [
-        f'<svg viewBox="0 0 {w} {h}" width="100%" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:4px;">'
+        f'<svg viewBox="0 0 {w} {h}" width="100%" style="background:#ffffff; border:1px solid #f472b6; border-radius:8px;">',
+        f'<line x1="{pad_k}" y1="{dasar_y}" x2="{w - pad_kn}" y2="{dasar_y}" stroke="#1e293b" stroke-width="2"/>',
+        f'<line x1="{pad_k}" y1="{pad_a}" x2="{pad_k}" y2="{dasar_y}" stroke="#1e293b" stroke-width="2"/>'
     ]
 
-    # Garis grid horizontal tipis seperti pada kanvas Tkinter
-    langkah_grid = max(1, frek_maks)
-    for g in range(langkah_grid + 1):
-        gy = dasar_y - (g / langkah_grid) * area_h
-        elemen.append(
-            f'<line x1="{pad_k}" y1="{gy:.2f}" x2="{w - pad_kn}" y2="{gy:.2f}" '
-            f'stroke="#e2e8f0" stroke-width="1"/>'
-        )
-
-    # Garis sumbu X dan Y hitam
-    elemen.append(f'<line x1="{pad_k}" y1="{dasar_y}" x2="{w - pad_kn}" y2="{dasar_y}" stroke="#1e293b" stroke-width="1.5"/>')
-    elemen.append(f'<line x1="{pad_k}" y1="{pad_a}" x2="{pad_k}" y2="{dasar_y}" stroke="#1e293b" stroke-width="1.5"/>')
-
-    # Batang histogram biru (#4f86f7 / #3b82f6)
     for idx, item in enumerate(tabel):
         x1 = pad_k + idx * lebar_b
-        tinggi_b = (item["Frekuensi"] / frek_maks) * area_h
+        tinggi_b = (item["Frekuensi"] / frek_maks) * (h - pad_a - pad_b)
         y1 = dasar_y - tinggi_b
         elemen.append(
             f'<rect x="{x1:.2f}" y="{y1:.2f}" width="{lebar_b:.2f}" height="{tinggi_b:.2f}" '
-            f'fill="#4a86e8" stroke="#1e293b" stroke-width="1.2"/>'
+            f'fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.5"/>'
         )
         if item["Frekuensi"] > 0:
             elemen.append(
-                f'<text x="{(x1 + lebar_b / 2):.2f}" y="{(y1 - 5):.2f}" text-anchor="middle" '
-                f'font-size="11" font-weight="bold" fill="#0f172a">{item["Frekuensi"]}</text>'
+                f'<text x="{(x1 + lebar_b / 2):.2f}" y="{(y1 - 6):.2f}" text-anchor="middle" '
+                f'font-size="12" font-weight="bold" fill="#1e3a8a">{item["Frekuensi"]}</text>'
             )
         elemen.append(
-            f'<text x="{x1:.2f}" y="{dasar_y + 18}" text-anchor="middle" font-size="11" fill="#0f172a">'
+            f'<text x="{x1:.2f}" y="{dasar_y + 18}" text-anchor="middle" font-size="11" fill="#334155">'
             f'{item["bawah"]:.1f}</text>'
         )
 
     elemen.append(
         f'<text x="{(pad_k + jumlah_kelas * lebar_b):.2f}" y="{dasar_y + 18}" text-anchor="middle" '
-        f'font-size="11" fill="#0f172a">{tabel[-1]["atas"]:.1f}</text>'
+        f'font-size="11" fill="#334155">{tabel[-1]["atas"]:.1f}</text>'
+    )
+    elemen.append(
+        f'<text x="{w / 2}" y="{h - 10}" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">'
+        f'Interval Kelas (Aturan Sturges)</text>'
     )
     elemen.append('</svg>')
     return "\n".join(elemen)
 
 
 # ==========================================================
-# KONFIGURASI TAMPILAN STREAMLIT
+# KONFIGURASI TAMPILAN & HALAMAN START STREAMLIT
 # ==========================================================
 
 st.set_page_config(
@@ -143,107 +134,93 @@ st.set_page_config(
 
 st.markdown("""
     <style>
-    /* Latar gradasi pastel pink - putih - biru muda */
     .stApp {
         background: linear-gradient(135deg, #ffd6e7 0%, #ffffff 52%, #a6daff 100%);
     }
-    /* Kotak Halaman Pembuka (Start) */
+    /* Kotak halaman start diubah menjadi warna putih */
     .hero-box {
-        background: linear-gradient(135deg, #ffd6e7 0%, #e0f2fe 55%, #bae6fd 100%);
-        padding: 2.5rem 2rem;
+        background-color: #ffffff;
+        padding: 2.2rem;
         border-radius: 16px;
         text-align: center;
-        border: 1.5px solid #93c5fd;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-        max-width: 680px;
-        margin: 3rem auto 1.5rem auto;
+        border: 2px solid #93c5fd;
+        margin-bottom: 1.5rem;
     }
-    /* Header Banner Halaman Utama mirip Tkinter */
     .banner-header {
         background-color: #a6daff;
-        padding: 0.9rem 1.4rem;
-        border-radius: 6px;
-        margin-bottom: 0.8rem;
+        padding: 1rem 1.5rem;
+        border-radius: 10px;
+        border-left: 6px solid #2563eb;
+        margin-bottom: 1rem;
     }
-    /* Container kartu merah muda lembut mirip LabelFrame Tkinter */
+    /* Keempat kotak panel 1, 2, 3, 4 berwarna pink */
     div[data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: #ffd6e7;
-        border: 1.5px solid #f472b6;
-        border-radius: 8px;
-        padding: 0.7rem 0.9rem;
+        background-color: #ffd6e7 !important;
+        border: 1.5px solid #f472b6 !important;
+        border-radius: 12px;
+        padding: 0.6rem 0.9rem;
     }
-    .judul-panel {
-        font-weight: 700;
-        font-size: 14.5px;
-        color: #0f172a;
-        margin-bottom: 0.4rem;
-    }
-    /* Kotak teks input data putih bersih */
     .stTextArea textarea {
         background-color: #ffffff !important;
         color: #0f172a !important;
-        border: 1px solid #94a3b8 !important;
-        border-radius: 4px !important;
-        font-family: Consolas, monospace !important;
+        border: 1px solid #3b82f6 !important;
     }
-    /* Kotak ringkasan statistik putih monospace mirip Text widget Tkinter */
-    .kotak-laporan {
-        background-color: #ffffff;
-        color: #0f172a;
-        border: 1px solid #94a3b8;
-        border-radius: 4px;
-        padding: 12px 14px;
-        font-family: Consolas, "Courier New", monospace;
-        font-size: 13px;
-        line-height: 1.45;
-        white-space: pre;
-        overflow-x: auto;
+    div[data-testid="stFileUploader"] section {
+        background-color: #ffffff !important;
+        border: 1px dashed #3b82f6 !important;
     }
-    /* Tabel nomor 3 putih bersih */
+    /* Bagian dalam kotak nomor 2 diubah menjadi putih */
+    div[data-testid="stCodeBlock"],
+    div[data-testid="stCodeBlock"] > div,
+    div[data-testid="stCodeBlock"] pre,
+    div[data-testid="stCodeBlock"] code {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+    }
+    div[data-testid="stCodeBlock"] pre {
+        border: 1px solid #f472b6 !important;
+        border-radius: 8px !important;
+    }
     div[data-testid="stDataFrame"] {
         background-color: #ffffff !important;
-        border: 1px solid #94a3b8 !important;
-        border-radius: 4px;
+        border: 1px solid #93c5fd !important;
+        border-radius: 8px;
     }
-    /* Styling Tombol sesuai warna Tkinter */
     .btn-hijau button {
-        background-color: #2e8b57 !important;
+        background-color: #16a34a !important;
         color: #ffffff !important;
-        border: none !important;
-        border-radius: 4px !important;
-        font-weight: 600 !important;
+        border: 1px solid #15803d !important;
     }
     .btn-hijau button:hover {
-        background-color: #246b43 !important;
-        color: #ffffff !important;
-    }
-    .btn-biru button {
-        background-color: #2563eb !important;
-        color: #ffffff !important;
-        border: none !important;
-        border-radius: 4px !important;
-        font-weight: 600 !important;
-    }
-    .btn-biru button:hover {
-        background-color: #1d4ed8 !important;
+        background-color: #15803d !important;
         color: #ffffff !important;
     }
     .btn-merah button {
         background-color: #dc2626 !important;
         color: #ffffff !important;
-        border: none !important;
-        border-radius: 4px !important;
-        font-weight: 600 !important;
+        border: 1px solid #b91c1c !important;
     }
     .btn-merah button:hover {
         background-color: #b91c1c !important;
         color: #ffffff !important;
     }
-    .btn-kembali button {
-        background-color: #ffffff !important;
+    .btn-pink button {
+        background-color: #f472b6 !important;
         color: #0f172a !important;
-        border: 1px solid #94a3b8 !important;
-        border-radius: 6px !important;
+        border: 1px solid #ec4899 !important;
+    }
+    .btn-pink button:hover {
+        background-color: #ec4899 !important;
+        color: #ffffff !important;
+    }
+    .btn-biru button {
+        background-color: #2563eb !important;
+        color: #ffffff !important;
+        border: 1px solid #1d4ed8 !important;
+    }
+    .btn-biru button:hover {
+        background-color: #1d4ed8 !important;
+        color: #ffffff !important;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -251,195 +228,187 @@ st.markdown("""
 if "mulai" not in st.session_state:
     st.session_state.mulai = False
 if "input_teks" not in st.session_state:
-    st.session_state.input_teks = "34 55 67 78 86 79 90"
-if "show_uploader" not in st.session_state:
-    st.session_state.show_uploader = False
+    st.session_state.input_teks = ""
 
-# ==========================================================
-# 1. HALAMAN PEMBUKA (START)
-# ==========================================================
+# --- HALAMAN PEMBUKA (START) ---
 if not st.session_state.mulai:
     st.markdown("""
         <div class="hero-box">
-            <h1 style="color:#0f172a; margin-bottom:0.2rem; font-size:2.4rem;">📊 StatKu</h1>
-            <h4 style="color:#1e293b; margin-top:0; font-weight:600;">Aplikasi Analisis Statistik Deskriptif Data Tunggal</h4>
-            <p style="color:#334155; font-size:15px; line-height:1.6; margin-top:1rem;">
-                Selamat datang di StatKu, aplikasi web interaktif untuk analisis statistik deskriptif data tunggal.
-                Anda dapat mengunggah data numerik, menghitung mean, median, modus, standar deviasi, varians, kuartil,
-                dan mendeteksi outlier menggunakan metode Tukey's fences. Dapatkan ringkasan statistik yang akurat
-                dan visualisasi data yang informatif dengan mudah dan cepat.
+            <h1 style="color:#0f172a; margin-bottom:0.3rem;">📊 StatKu</h1>
+            <h4 style="color:#1e3a8a; margin-top:0;">Aplikasi Analisis Statistik Deskriptif Data Tunggal</h4>
+            <p style="color:#334155; font-size:15px; max-width:650px; margin: 1rem auto;">
+                Hitung ukuran pemusatan, ukuran letak (kuartil interpolasi linear), ukuran penyebaran,
+                deteksi pencilan (pagar Tukey), tabel distribusi frekuensi aturan Sturges, serta histogram secara instan
+                — dibangun dari logika algoritma pemrograman dasar tanpa pustaka statistik eksternal.
             </p>
         </div>
     """, unsafe_allow_html=True)
 
-    col1, col2, col3 = st.columns([1.4, 1, 1.4])
-    with col2:
+    col_tengah1, col_tengah2, col_tengah3 = st.columns([1.2, 1, 1.2])
+    with col_tengah2:
         st.markdown('<div class="btn-hijau">', unsafe_allow_html=True)
-        if st.button("🚀 Start Analisis Sekarang", use_container_width=True):
+        if st.button("🚀 Start Analisis Sekarang", type="primary", use_container_width=True):
             st.session_state.mulai = True
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
 
-# ==========================================================
-# 2. HALAMAN UTAMA KALKULATOR STATISTIK
-# ==========================================================
+# --- HALAMAN UTAMA KALKULATOR STATISTIK ---
 else:
-    col_head, col_back = st.columns([6, 1])
+    col_head, col_back = st.columns([5, 1])
     with col_head:
         st.markdown("""
             <div class="banner-header">
-                <h3 style="margin:0; color:#0f172a; font-size:1.35rem;">StatKu: Analisis Statistik Deskriptif Data Tunggal</h3>
-                <span style="color:#1e293b; font-size:0.88rem;">Manual Tanpa Library Statistik | Kuartil Interpolasi Linear & Aturan Sturges</span>
+                <h3 style="margin:0; color:#0f172a;">StatKu: Analisis Statistik Deskriptif Data Tunggal</h3>
+                <small style="color:#1e293b;">Manual Tanpa Library Statistik | Kuartil Interpolasi Linear & Aturan Sturges</small>
             </div>
         """, unsafe_allow_html=True)
     with col_back:
         st.write("")
-        st.markdown('<div class="btn-kembali">', unsafe_allow_html=True)
-        if st.button("⬅️ Awal", use_container_width=True):
+        st.markdown('<div class="btn-pink">', unsafe_allow_html=True)
+        if st.button("⬅️ Halaman Awal", use_container_width=True):
             st.session_state.mulai = False
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
 
-    panel_kiri, panel_kanan = st.columns([1.05, 1], gap="medium")
+    panel_kiri, panel_kanan = st.columns([1, 1.15], gap="large")
 
     with panel_kiri:
-        # KOTAK 1: INPUT DATA TUNGGAL
         with st.container(border=True):
-            st.markdown('<div class="judul-panel">Input Data Tunggal (Koma, Spasi, atau Baris Baru)</div>', unsafe_allow_html=True)
+            st.subheader("1. Input Data Tunggal")
+            file_csv = st.file_uploader("Impor File CSV (Opsional)", type=["csv"])
+            if file_csv is not None:
+                isi = file_csv.getvalue().decode("utf-8-sig")
+                pembaca = csv.reader(io.StringIO(isi))
+                daftar_angka = []
+                for baris in pembaca:
+                    for sel in baris:
+                        bersih = sel.strip()
+                        if bersih:
+                            try:
+                                val = float(bersih)
+                                daftar_angka.append(str(int(val)) if val.is_integer() else str(val))
+                            except ValueError:
+                                continue
+                if daftar_angka:
+                    st.session_state.input_teks = ", ".join(daftar_angka)
+                else:
+                    st.warning("Tidak ada data angka valid di dalam file CSV.")
+
             teks_mentah = st.text_area(
-                label="Input Data",
-                label_visibility="collapsed",
+                "Masukkan angka (pisahkan dengan koma, titik koma, spasi, atau baris baru):",
                 value=st.session_state.input_teks,
-                height=105,
-                placeholder="Contoh: 34 55 67 78 86 79 90"
+                height=120,
+                placeholder="Contoh: 65 55 76 67 80 98 78 34 54"
             )
             st.session_state.input_teks = teks_mentah
 
-            # Baris tombol persis seperti Tkinter: [Buka CSV] [Proses Analisis] [spacer] [Bersihkan]
-            b1, b2, b_spasi, b3 = st.columns([1.1, 1.45, 0.9, 1.1])
-            with b1:
-                st.markdown('<div class="btn-biru">', unsafe_allow_html=True)
-                klik_csv = st.button("Buka CSV", use_container_width=True)
-                st.markdown('</div>', unsafe_allow_html=True)
-            with b2:
+            btn1, btn2, btn3 = st.columns(3)
+            with btn1:
                 st.markdown('<div class="btn-hijau">', unsafe_allow_html=True)
-                proses = st.button("Proses Analisis", use_container_width=True)
+                proses = st.button("▶️ Proses Analisis", type="primary", use_container_width=True)
                 st.markdown('</div>', unsafe_allow_html=True)
-            with b3:
+            with btn2:
+                st.markdown('<div class="btn-biru">', unsafe_allow_html=True)
+                contoh = st.button("📋 Isi Contoh", use_container_width=True)
+                st.markdown('</div>', unsafe_allow_html=True)
+            with btn3:
                 st.markdown('<div class="btn-merah">', unsafe_allow_html=True)
-                bersih_btn = st.button("Bersihkan", use_container_width=True)
+                bersih_btn = st.button("🗑️ Bersihkan", use_container_width=True)
                 st.markdown('</div>', unsafe_allow_html=True)
 
-            if klik_csv:
-                st.session_state.show_uploader = not st.session_state.show_uploader
+            if contoh:
+                st.session_state.input_teks = "65 55 76 67 80 98 78 34 54"
+                st.rerun()
             if bersih_btn:
                 st.session_state.input_teks = ""
                 st.rerun()
 
-            if st.session_state.show_uploader:
-                file_csv = st.file_uploader("Pilih file CSV", type=["csv"], label_visibility="collapsed")
-                if file_csv is not None:
-                    isi = file_csv.getvalue().decode("utf-8-sig")
-                    pembaca = csv.reader(io.StringIO(isi))
-                    daftar_angka = []
-                    for baris in pembaca:
-                        for sel in baris:
-                            bersih = sel.strip()
-                            if bersih:
-                                try:
-                                    val = float(bersih)
-                                    daftar_angka.append(str(int(val)) if val.is_integer() else str(val))
-                                except ValueError:
-                                    continue
-                    if daftar_angka:
-                        st.session_state.input_teks = " ".join(daftar_angka)
-                        st.session_state.show_uploader = False
-                        st.rerun()
-                    else:
-                        st.warning("Tidak ada angka valid di dalam file CSV.")
-
-    # LOGIKA PERHITUNGAN & OUTPUT
-    token = (
-        teks_mentah.replace(",", " ")
-        .replace(";", " ")
-        .replace("\n", " ")
-        .split()
-    )
-
-    if token:
-        try:
-            data_asli = [float(item) for item in token]
-            if len(data_asli) < 2:
-                with panel_kiri:
-                    st.warning("Masukkan minimal 2 angka untuk dianalisis.")
-            else:
-                urut = urutkan_data(data_asli)
-                n = len(urut)
-                rentang = urut[-1] - urut[0]
-                mean = hitung_mean(urut)
-                q1 = hitung_kuartil_inc(urut, 0.25)
-                q2 = hitung_kuartil_inc(urut, 0.50)
-                q3 = hitung_kuartil_inc(urut, 0.75)
-                iqr = q3 - q1
-                pagar_bawah = q1 - 1.5 * iqr
-                pagar_atas = q3 + 1.5 * iqr
-                pencilan = [x for x in urut if x < pagar_bawah or x > pagar_atas]
-                var_s, std_s, var_p, std_p = hitung_variansi_simpangan(urut, mean)
-
-                pencilan_str = (
-                    ", ".join(str(int(x)) if x.is_integer() else f"{x:.4f}" for x in pencilan)
-                    if pencilan else "Tidak ada pencilan"
-                )
-
-                laporan = (
-                    f"Jumlah Data (n)          : {n}\n"
-                    f"Minimum / Maksimum       : {urut[0]:.4f} / {urut[-1]:.4f}\n"
-                    f"Jangkauan (Range)        : {rentang:.4f}\n"
-                    f"--------------------------------------------------\n"
-                    f"Rata-rata (Mean)         : {mean:.4f}\n"
-                    f"Median (Q2)              : {q2:.4f}\n"
-                    f"Modus                    : {hitung_modus(urut)}\n"
-                    f"--------------------------------------------------\n"
-                    f"Kuartil 1 (Q1)           : {q1:.4f}\n"
-                    f"Kuartil 3 (Q3)           : {q3:.4f}\n"
-                    f"IQR (Q3 - Q1)            : {iqr:.4f}\n"
-                    f"--------------------------------------------------\n"
-                    f"Variansi Sampel (s^2)    : {var_s:.4f}\n"
-                    f"Simpangan Baku Sampel (s): {std_s:.4f}\n"
-                    f"Variansi Populasi (sigma^2): {var_p:.4f}\n"
-                    f"Simpangan Baku Pop. (sigma): {std_p:.4f}\n"
-                    f"--------------------------------------------------\n"
-                    f"Batas Bawah (Q1-1.5*IQR) : {pagar_bawah:.4f}\n"
-                    f"Batas Atas (Q3+1.5*IQR)  : {pagar_atas:.4f}\n"
-                    f"Pencilan Terdeteksi      : {pencilan_str}"
-                )
-
-                with panel_kiri:
-                    with st.container(border=True):
-                        st.markdown('<div class="judul-panel">Ringkasan Statistik Deskriptif & Pencilan</div>', unsafe_allow_html=True)
-                        st.markdown(f'<div class="kotak-laporan">{laporan}</div>', unsafe_allow_html=True)
-
-                tabel = hitung_tabel_sturges(urut)
-                tabel_tampil = [
-                    {
-                        "Kelas": row["Kelas"],
-                        "Interval Kelas": row["Interval Kelas"],
-                        "Frekuensi": row["Frekuensi"],
-                        "Frek. Relatif": f"{row['Frek. Relatif']:.4f}",
-                        "Persen (%)": row["Persen (%)"]
-                    }
-                    for row in tabel
-                ]
-
-                with panel_kanan:
-                    with st.container(border=True):
-                        st.markdown('<div class="judul-panel">Tabel Frekuensi (Sturges), Peluang Empiris & Persentase</div>', unsafe_allow_html=True)
-                        st.dataframe(tabel_tampil, use_container_width=True, hide_index=True)
-
-                    with st.container(border=True):
-                        st.markdown('<div class="judul-panel">Histogram Distribusi Frekuensi</div>', unsafe_allow_html=True)
-                        st.markdown(buat_svg_histogram(tabel), unsafe_allow_html=True)
-
-        except ValueError:
+    if proses or teks_mentah.strip():
+        token = (
+            teks_mentah.replace(",", " ")
+            .replace(";", " ")
+            .replace("\n", " ")
+            .split()
+        )
+        if not token:
             with panel_kiri:
-                st.error("Format Salah: Pastikan semua input berupa angka.")
+                st.warning("Masukkan data angka terlebih dahulu.")
+        else:
+            try:
+                data_asli = [float(item) for item in token]
+                if len(data_asli) < 2:
+                    with panel_kiri:
+                        st.warning("Masukkan minimal 2 angka untuk dianalisis.")
+                else:
+                    urut = urutkan_data(data_asli)
+                    n = len(urut)
+                    rentang = urut[-1] - urut[0]
+                    mean = hitung_mean(urut)
+                    q1 = hitung_kuartil_inc(urut, 0.25)
+                    q2 = hitung_kuartil_inc(urut, 0.50)
+                    q3 = hitung_kuartil_inc(urut, 0.75)
+                    iqr = q3 - q1
+                    pagar_bawah = q1 - 1.5 * iqr
+                    pagar_atas = q3 + 1.5 * iqr
+                    pencilan = [x for x in urut if x < pagar_bawah or x > pagar_atas]
+                    var_s, std_s, var_p, std_p = hitung_variansi_simpangan(urut, mean)
+
+                    pencilan_str = (
+                        ", ".join(str(int(x)) if x.is_integer() else f"{x:.4f}" for x in pencilan)
+                        if pencilan else "Tidak ada pencilan"
+                    )
+
+                    laporan = (
+                        f"Jumlah Data (n)          : {n}\n"
+                        f"Minimum / Maksimum       : {urut[0]:.4f} / {urut[-1]:.4f}\n"
+                        f"Jangkauan (Range)        : {rentang:.4f}\n"
+                        f"--------------------------------------------------\n"
+                        f"Rata-rata (Mean)         : {mean:.4f}\n"
+                        f"Median (Q2)              : {q2:.4f}\n"
+                        f"Modus                    : {hitung_modus(urut)}\n"
+                        f"--------------------------------------------------\n"
+                        f"Kuartil 1 (Q1)           : {q1:.4f}\n"
+                        f"Kuartil 3 (Q3)           : {q3:.4f}\n"
+                        f"IQR (Q3 - Q1)            : {iqr:.4f}\n"
+                        f"--------------------------------------------------\n"
+                        f"Variansi Sampel (s^2)    : {var_s:.4f}\n"
+                        f"Simpangan Baku Sampel (s): {std_s:.4f}\n"
+                        f"Variansi Populasi (σ^2)  : {var_p:.4f}\n"
+                        f"Simpangan Baku Pop. (σ)  : {std_p:.4f}\n"
+                        f"--------------------------------------------------\n"
+                        f"Batas Bawah (Q1-1.5*IQR) : {pagar_bawah:.4f}\n"
+                        f"Batas Atas (Q3+1.5*IQR)  : {pagar_atas:.4f}\n"
+                        f"Pencilan Terdeteksi      : {pencilan_str}"
+                    )
+
+                    with panel_kiri:
+                        st.write("")
+                        with st.container(border=True):
+                            st.subheader("2. Ringkasan Statistik Deskriptif & Pencilan")
+                            st.code(laporan, language="text")
+
+                    tabel = hitung_tabel_sturges(urut)
+                    tabel_tampil = [
+                        {
+                            "Kelas": row["Kelas"],
+                            "Interval Kelas": row["Interval Kelas"],
+                            "Frekuensi": row["Frekuensi"],
+                            "Frek. Relatif": f"{row['Frek. Relatif']:.4f}",
+                            "Persen (%)": row["Persen (%)"]
+                        }
+                        for row in tabel
+                    ]
+
+                    with panel_kanan:
+                        with st.container(border=True):
+                            st.subheader("3. Tabel Frekuensi (Sturges), Peluang & Persentase")
+                            st.dataframe(tabel_tampil, use_container_width=True, hide_index=True)
+
+                        st.write("")
+                        with st.container(border=True):
+                            st.subheader("4. Histogram Distribusi Frekuensi")
+                            st.markdown(buat_svg_histogram(tabel), unsafe_allow_html=True)
+
+            except ValueError:
+                with panel_kiri:
+                    st.error("Format Salah: Pastikan semua input berupa angka.")
